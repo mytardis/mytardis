@@ -9,6 +9,7 @@ from django.core.exceptions import ObjectDoesNotExist, SuspiciousOperation
 from django.urls import reverse, resolve, Resolver404
 from django.conf import settings
 from django.db import models
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.timezone import is_aware, is_naive, make_aware, make_naive
 
@@ -252,8 +253,10 @@ def _get_parameter(parameter):
 
     if parameter.name.isURL():
         url = parameter.string_value
-        value = "<a href='%s'>%s</a>" % (url, url)
-        return mark_safe(value)
+        if not url or not url.lower().startswith(
+                ('http://', 'https://', 'ftp://')):
+            return url
+        return format_html("<a href='{}'>{}</a>", url, url)
 
     if parameter.name.isLink():
         if parameter.string_value is None:
@@ -263,8 +266,8 @@ def _get_parameter(parameter):
             url = units + parameter.string_value
         else:
             url = parameter.string_value
-        value = "<a href='%s'>%s</a>" % (url, parameter.string_value)
-        return mark_safe(value)
+        return format_html("<a href='{}'>{}</a>",
+                           url, parameter.string_value)
 
     if parameter.name.isDateTime():
         try:
